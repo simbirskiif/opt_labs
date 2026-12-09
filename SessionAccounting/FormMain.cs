@@ -1,6 +1,7 @@
 using System.Drawing;
 using SessionAccounting.Forms.Operations;
 using SessionAccounting.Forms.References;
+using SessionAccounting.Forms.Reports;
 using Unity;
 
 namespace SessionAccounting;
@@ -52,6 +53,9 @@ public class FormMain : Form
         operations.DropDownItems.Add(CreateMenuItem("Выплаты стипендий", () => _container.Resolve<FormScholarshipPayments>().ShowDialog()));
 
         var reports = new ToolStripMenuItem("Отчеты");
+        reports.DropDownItems.Add(CreateMenuItem("Справочники в Word", () => _container.Resolve<FormReferenceReport>().ShowDialog()));
+        reports.DropDownItems.Add(CreateMenuItem("Операции в Excel", () => _container.Resolve<FormOperationsReport>().ShowDialog()));
+        reports.DropDownItems.Add(CreateMenuItem("Диаграмма оценок в PDF", () => _container.Resolve<FormGradesReport>().ShowDialog()));
 
         menu.Items.Add(references);
         menu.Items.Add(operations);

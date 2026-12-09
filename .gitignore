@@ -78,4 +78,8 @@ $RECYCLE.BIN/
 
 ## Application
 Logs/
+/Reports/
+*.docx
+*.xlsx
+*.pdf
 *.local.json

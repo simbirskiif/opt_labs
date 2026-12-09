@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Serilog;
 using SessionAccounting.Data;
+using SessionAccounting.Reports;
 using SessionAccounting.Repositories;
 using SessionAccounting.Repositories.Implementations;
 using Unity;
@@ -54,6 +55,10 @@ internal static class Program
         container.RegisterType<IStudentRepository, StudentRepository>(new TransientLifetimeManager());
         container.RegisterType<ISessionRepository, SessionRepository>(new TransientLifetimeManager());
         container.RegisterType<IScholarshipPaymentRepository, ScholarshipPaymentRepository>(new TransientLifetimeManager());
+
+        container.RegisterType<ReferenceWordReport>(new TransientLifetimeManager());
+        container.RegisterType<OperationsExcelReport>(new TransientLifetimeManager());
+        container.RegisterType<GradesPdfReport>(new TransientLifetimeManager());
 
         return container;
     }

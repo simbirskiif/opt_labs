@@ -119,13 +119,10 @@ public class FormOperationsReport : Form
             return;
         }
 
-        using var dialog = new SaveFileDialog
-        {
-            Filter = "Документ Excel (*.xlsx)|*.xlsx",
-            DefaultExt = "xlsx",
-            FileName = $"Операции_{dateFrom:yyyyMMdd}_{dateTo:yyyyMMdd}.xlsx",
-            RestoreDirectory = true
-        };
+        using var dialog = ReportFileDialog.Create(
+            "Документ Excel (*.xlsx)|*.xlsx",
+            "xlsx",
+            $"Операции_{dateFrom:yyyyMMdd}_{dateTo:yyyyMMdd}.xlsx");
 
         if (dialog.ShowDialog(this) != DialogResult.OK)
         {

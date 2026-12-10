@@ -109,13 +109,10 @@ public class FormGradesReport : Form
     {
         var date = _date.Value.Date;
 
-        using var dialog = new SaveFileDialog
-        {
-            Filter = "Документ PDF (*.pdf)|*.pdf",
-            DefaultExt = "pdf",
-            FileName = $"Оценки_{date:yyyyMMdd}.pdf",
-            RestoreDirectory = true
-        };
+        using var dialog = ReportFileDialog.Create(
+            "Документ PDF (*.pdf)|*.pdf",
+            "pdf",
+            $"Оценки_{date:yyyyMMdd}.pdf");
 
         if (dialog.ShowDialog(this) != DialogResult.OK)
         {

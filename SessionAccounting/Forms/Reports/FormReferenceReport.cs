@@ -114,13 +114,10 @@ public class FormReferenceReport : Form
             return;
         }
 
-        using var dialog = new SaveFileDialog
-        {
-            Filter = "Документ Word (*.docx)|*.docx",
-            DefaultExt = "docx",
-            FileName = $"Справочники_{DateTime.Now:yyyyMMdd_HHmm}.docx",
-            RestoreDirectory = true
-        };
+        using var dialog = ReportFileDialog.Create(
+            "Документ Word (*.docx)|*.docx",
+            "docx",
+            $"Справочники_{DateTime.Now:yyyyMMdd_HHmm}.docx");
 
         if (dialog.ShowDialog(this) != DialogResult.OK)
         {

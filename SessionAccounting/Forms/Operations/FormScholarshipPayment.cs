@@ -17,9 +17,11 @@ public class FormScholarshipPayment : EditFormBase
     {
         _paymentRepository = paymentRepository ?? throw new ArgumentNullException(nameof(paymentRepository));
 
-        _student.DataSource = studentRepository.ReadStudents().ToList();
-        _student.DisplayMember = nameof(Student.FullName);
-        _student.ValueMember = nameof(Student.Id);
+        _student.DataSource = studentRepository.ReadStudents()
+            .Select(item => new LookupItem<Student>(item.Id, item.FullName, item))
+            .ToList();
+        _student.DisplayMember = nameof(LookupItem<Student>.DisplayName);
+        _student.ValueMember = nameof(LookupItem<Student>.Id);
         _student.SelectedIndexChanged += (_, _) => UpdateAmount();
 
         Ui.AddRow(FieldsLayout, "Студент", _student);
@@ -50,9 +52,9 @@ public class FormScholarshipPayment : EditFormBase
 
     private void UpdateAmount()
     {
-        if (_student.SelectedItem is Student student && student.ScholarshipAmount > 0m)
+        if (_student.SelectedItem is LookupItem<Student> item && item.Value.ScholarshipAmount > 0m)
         {
-            _amount.Value = student.ScholarshipAmount;
+            _amount.Value = item.Value.ScholarshipAmount;
         }
     }
 }

@@ -26,9 +26,11 @@ public class FormOperationsReport : Form
         MaximizeBox = false;
         MinimizeBox = false;
 
-        _student.DataSource = studentRepository.ReadStudents().ToList();
-        _student.DisplayMember = nameof(Student.FullName);
-        _student.ValueMember = nameof(Student.Id);
+        _student.DataSource = studentRepository.ReadStudents()
+            .Select(item => new LookupItem<Student>(item.Id, item.FullName, item))
+            .ToList();
+        _student.DisplayMember = nameof(LookupItem<Student>.DisplayName);
+        _student.ValueMember = nameof(LookupItem<Student>.Id);
 
         _dateFrom = new DateTimePicker
         {

@@ -19,9 +19,11 @@ public class FormSession : EditFormBase
     {
         _sessionRepository = sessionRepository ?? throw new ArgumentNullException(nameof(sessionRepository));
 
-        _student.DataSource = studentRepository.ReadStudents().ToList();
-        _student.DisplayMember = nameof(Student.FullName);
-        _student.ValueMember = nameof(Student.Id);
+        _student.DataSource = studentRepository.ReadStudents()
+            .Select(item => new LookupItem<Student>(item.Id, item.FullName, item))
+            .ToList();
+        _student.DisplayMember = nameof(LookupItem<Student>.DisplayName);
+        _student.ValueMember = nameof(LookupItem<Student>.Id);
 
         _grid = Ui.CreateEditGrid();
         _grid.AutoGenerateColumns = false;
@@ -41,9 +43,11 @@ public class FormSession : EditFormBase
         {
             Name = "ColumnTeacher",
             HeaderText = "Преподаватель",
-            DataSource = teacherRepository.ReadTeachers().ToList(),
-            DisplayMember = nameof(Teacher.FullName),
-            ValueMember = nameof(Teacher.Id)
+            DataSource = teacherRepository.ReadTeachers()
+                .Select(item => new LookupItem<Teacher>(item.Id, item.FullName, item))
+                .ToList(),
+            DisplayMember = nameof(LookupItem<Teacher>.DisplayName),
+            ValueMember = nameof(LookupItem<Teacher>.Id)
         };
 
         var gradeColumn = new DataGridViewTextBoxColumn

@@ -41,10 +41,10 @@ public sealed class ExcelBuilder : IDisposable
         stylesPart.Stylesheet.Save();
 
         var columns = new S.Columns(
-            new S.Column { Min = 1, Max = 1, Width = 32, CustomWidth = true },
-            new S.Column { Min = 2, Max = 2, Width = 18, CustomWidth = true },
-            new S.Column { Min = 3, Max = 3, Width = 16, CustomWidth = true },
-            new S.Column { Min = 4, Max = 4, Width = 16, CustomWidth = true },
+            new S.Column { Min = 1, Max = 1, Width = 14, CustomWidth = true },
+            new S.Column { Min = 2, Max = 2, Width = 22, CustomWidth = true },
+            new S.Column { Min = 3, Max = 3, Width = 12, CustomWidth = true },
+            new S.Column { Min = 4, Max = 4, Width = 14, CustomWidth = true },
             new S.Column { Min = 5, Max = 5, Width = 20, CustomWidth = true },
             new S.Column { Min = 6, Max = 6, Width = 20, CustomWidth = true });
 

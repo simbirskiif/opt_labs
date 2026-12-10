@@ -66,7 +66,7 @@ public class FormOperationsReport : Form
 
         var hint = new Label
         {
-            Text = "В отчет попадут сессии и выплаты выбранного студента за указанный период.",
+            Text = "В отчет попадут все сессии и выплаты выбранного студента за указанный период.",
             AutoSize = true,
             ForeColor = Color.FromArgb(90, 100, 115),
             Margin = new Padding(3, 14, 3, 3)

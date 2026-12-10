@@ -44,46 +44,70 @@ public sealed class OperationsExcelReport
             var sessions = _sessionRepository.ReadSessions(dateFrom, dateTo, studentId).ToList();
             var payments = _paymentRepository.ReadScholarshipPayments(dateFrom, dateTo, studentId).ToList();
 
-            var lastPayment = payments
-                .OrderByDescending(item => item.PaymentDate)
-                .Select(item => item.PaymentDate.ToString("dd.MM.yyyy"))
-                .FirstOrDefault() ?? string.Empty;
+            var operations = new List<(DateTime Date, string[] Values)>();
 
-            var rows = new List<string[]>
+            foreach (var session in sessions)
             {
-                new[]
-                {
-                    student.FullName,
-                    group,
-                    sessions.Count.ToString(),
-                    GetAverageGrade(sessions).ToString("0.00"),
-                    payments.Sum(payment => payment.Amount).ToString("0.00"),
-                    lastPayment
-                }
-            };
+                var grades = session.SessionDisciplines
+                    .OrderByDescending(item => item.Grade)
+                    .Select(item => item.Grade.ToString())
+                    .ToList();
 
-            var totalSessions = rows.Sum(row => int.Parse(row[2]));
-            var totalPayments = rows.Sum(row => decimal.Parse(row[4]));
+                operations.Add((session.SessionDate, new[]
+                {
+                    session.SessionDate.ToString("dd.MM.yyyy"),
+                    "Сессия",
+                    session.SessionDisciplines.Count.ToString(),
+                    session.AverageGrade.ToString("0.00"),
+                    string.Join(", ", grades),
+                    string.Empty
+                }));
+            }
+
+            foreach (var payment in payments)
+            {
+                operations.Add((payment.PaymentDate, new[]
+                {
+                    payment.PaymentDate.ToString("dd.MM.yyyy"),
+                    "Выплата стипендии",
+                    string.Empty,
+                    string.Empty,
+                    string.Empty,
+                    payment.Amount.ToString("0.00")
+                }));
+            }
+
+            var rows = operations
+                .OrderByDescending(item => item.Date)
+                .Select(item => item.Values)
+                .ToList();
+
+            var totalDisciplines = sessions.Sum(item => item.SessionDisciplines.Count);
             var overallAverage = GetAverageGrade(sessions);
+            var totalPayments = payments.Sum(item => item.Amount);
 
             using var builder = new ExcelBuilder(path);
-            builder.AddTitle("Отчёт по операциям");
+            builder.AddTitle("Отчёт по операциям студента");
             builder.AddText($"Период: {dateFrom:dd.MM.yyyy} - {dateTo:dd.MM.yyyy}");
-            builder.AddText($"Студент: {student.FullName}");
+            builder.AddText($"Студент: {student.FullName}, группа: {group}");
             builder.AddTable(
-                ["Студент", "Группа", "Кол-во сессий", "Средний балл", "Сумма выплат, руб.", "Последняя выплата"],
+                ["Дата", "Операция", "Дисциплин", "Средний балл", "Оценки", "Сумма выплаты, руб."],
                 rows);
             builder.AddTotalRow([
                 "Итого",
-                string.Empty,
-                totalSessions.ToString(),
+                $"Сессий: {sessions.Count}, выплат: {payments.Count}",
+                totalDisciplines.ToString(),
                 overallAverage.ToString("0.00"),
-                totalPayments.ToString("0.00"),
-                string.Empty
+                string.Empty,
+                totalPayments.ToString("0.00")
             ]);
 
             builder.Save();
-            _logger.Information("Excel-отчёт сформирован: {Path}. Студент: {StudentId}", path, studentId);
+            _logger.Information(
+                "Excel-отчёт сформирован: {Path}. Студент: {StudentId}, операций: {Count}",
+                path,
+                studentId,
+                rows.Count);
         }
         catch (Exception exception)
         {

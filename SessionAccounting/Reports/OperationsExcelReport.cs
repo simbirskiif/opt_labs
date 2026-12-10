@@ -27,49 +27,40 @@ public sealed class OperationsExcelReport
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public void Build(DateTime dateFrom, DateTime dateTo, string path)
+    public void Build(int studentId, DateTime dateFrom, DateTime dateTo, string path)
     {
         try
         {
             _logger.Information(
-                "Формирование Excel-отчёта по операциям. Период: {DateFrom:dd.MM.yyyy} - {DateTo:dd.MM.yyyy}. Файл: {Path}",
+                "Формирование Excel-отчёта по операциям. Студент: {StudentId}. Период: {DateFrom:dd.MM.yyyy} - {DateTo:dd.MM.yyyy}. Файл: {Path}",
+                studentId,
                 dateFrom,
                 dateTo,
                 path);
 
-            var students = _studentRepository.ReadStudents().ToList();
-            var groups = _groupRepository.ReadStudentGroups().ToDictionary(item => item.Id, item => item.Number);
-            var sessions = _sessionRepository.ReadSessions(dateFrom, dateTo).ToList();
-            var payments = _paymentRepository.ReadScholarshipPayments(dateFrom, dateTo).ToList();
+            var student = _studentRepository.ReadStudentById(studentId)
+                ?? throw new InvalidOperationException("Студент не найден");
+            var group = _groupRepository.ReadStudentGroupById(student.GroupId)?.Number ?? string.Empty;
+            var sessions = _sessionRepository.ReadSessions(dateFrom, dateTo, studentId).ToList();
+            var payments = _paymentRepository.ReadScholarshipPayments(dateFrom, dateTo, studentId).ToList();
 
-            var sessionsByStudent = sessions
-                .GroupBy(item => item.StudentId)
-                .ToDictionary(group => group.Key, group => group.ToList());
+            var lastPayment = payments
+                .OrderByDescending(item => item.PaymentDate)
+                .Select(item => item.PaymentDate.ToString("dd.MM.yyyy"))
+                .FirstOrDefault() ?? string.Empty;
 
-            var paymentsByStudent = payments
-                .GroupBy(item => item.StudentId)
-                .ToDictionary(group => group.Key, group => group.ToList());
-
-            var rows = students
-                .Select(student => new
+            var rows = new List<string[]>
+            {
+                new[]
                 {
-                    Student = student,
-                    Sessions = sessionsByStudent.GetValueOrDefault(student.Id, []),
-                    Payments = paymentsByStudent.GetValueOrDefault(student.Id, [])
-                })
-                .Where(item => item.Sessions.Count > 0 || item.Payments.Count > 0)
-                .Select(item => new[]
-                {
-                    item.Student.FullName,
-                    groups.GetValueOrDefault(item.Student.GroupId, string.Empty),
-                    item.Sessions.Count.ToString(),
-                    GetAverageGrade(item.Sessions).ToString("0.00"),
-                    item.Payments.Sum(payment => payment.Amount).ToString("0.00"),
-                    item.Payments.Count == 0
-                        ? string.Empty
-                        : item.Payments.Max(payment => payment.PaymentDate).ToString("dd.MM.yyyy")
-                })
-                .ToList();
+                    student.FullName,
+                    group,
+                    sessions.Count.ToString(),
+                    GetAverageGrade(sessions).ToString("0.00"),
+                    payments.Sum(payment => payment.Amount).ToString("0.00"),
+                    lastPayment
+                }
+            };
 
             var totalSessions = rows.Sum(row => int.Parse(row[2]));
             var totalPayments = rows.Sum(row => decimal.Parse(row[4]));
@@ -78,7 +69,7 @@ public sealed class OperationsExcelReport
             using var builder = new ExcelBuilder(path);
             builder.AddTitle("Отчёт по операциям");
             builder.AddText($"Период: {dateFrom:dd.MM.yyyy} - {dateTo:dd.MM.yyyy}");
-            builder.AddText("Сущность-справочник: Студент");
+            builder.AddText($"Студент: {student.FullName}");
             builder.AddTable(
                 ["Студент", "Группа", "Кол-во сессий", "Средний балл", "Сумма выплат, руб.", "Последняя выплата"],
                 rows);
@@ -92,7 +83,7 @@ public sealed class OperationsExcelReport
             ]);
 
             builder.Save();
-            _logger.Information("Excel-отчёт сформирован: {Path}. Строк: {Rows}", path, rows.Count);
+            _logger.Information("Excel-отчёт сформирован: {Path}. Студент: {StudentId}", path, studentId);
         }
         catch (Exception exception)
         {

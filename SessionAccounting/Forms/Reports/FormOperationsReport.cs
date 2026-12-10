@@ -1,27 +1,34 @@
 using System.Drawing;
 using SessionAccounting.Common;
+using SessionAccounting.Entities;
 using SessionAccounting.Reports;
+using SessionAccounting.Repositories;
 
 namespace SessionAccounting.Forms.Reports;
 
 public class FormOperationsReport : Form
 {
     private readonly OperationsExcelReport _report;
-    private readonly ComboBox _reference = Ui.CreateComboBox();
+    private readonly ComboBox _student = Ui.CreateComboBox();
     private readonly DateTimePicker _dateFrom;
     private readonly DateTimePicker _dateTo;
 
-    public FormOperationsReport(OperationsExcelReport report)
+    public FormOperationsReport(OperationsExcelReport report, IStudentRepository studentRepository)
     {
         _report = report ?? throw new ArgumentNullException(nameof(report));
+        ArgumentNullException.ThrowIfNull(studentRepository);
 
         Text = "Отчет: операции в Excel";
-        ClientSize = new Size(500, 330);
-        MinimumSize = new Size(500, 330);
+        ClientSize = new Size(520, 330);
+        MinimumSize = new Size(520, 330);
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         MinimizeBox = false;
+
+        _student.DataSource = studentRepository.ReadStudents().ToList();
+        _student.DisplayMember = nameof(Student.FullName);
+        _student.ValueMember = nameof(Student.Id);
 
         _dateFrom = new DateTimePicker
         {
@@ -36,9 +43,6 @@ public class FormOperationsReport : Form
             Value = DateTime.Today,
             Dock = DockStyle.Fill
         };
-
-        _reference.Items.Add("Студент");
-        _reference.SelectedIndex = 0;
 
         var layout = new TableLayoutPanel
         {
@@ -56,14 +60,13 @@ public class FormOperationsReport : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-        AddRow(layout, 0, "Сущность-справочник:", _reference);
-
+        AddRow(layout, 0, "Студент:", _student);
         AddRow(layout, 1, "Период с:", _dateFrom);
         AddRow(layout, 2, "Период по:", _dateTo);
 
         var hint = new Label
         {
-            Text = "В отчет попадут сессии и выплаты стипендий за выбранный период.",
+            Text = "В отчет попадут сессии и выплаты выбранного студента за указанный период.",
             AutoSize = true,
             ForeColor = Color.FromArgb(90, 100, 115),
             Margin = new Padding(3, 14, 3, 3)
@@ -110,6 +113,12 @@ public class FormOperationsReport : Form
 
     private void Generate_Click(object? sender, EventArgs e)
     {
+        if (_student.SelectedValue is not int studentId || studentId <= 0)
+        {
+            MessageBox.Show("Выберите студента", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
         var dateFrom = _dateFrom.Value.Date;
         var dateTo = _dateTo.Value.Date;
 
@@ -122,7 +131,7 @@ public class FormOperationsReport : Form
         using var dialog = ReportFileDialog.Create(
             "Документ Excel (*.xlsx)|*.xlsx",
             "xlsx",
-            $"Операции_{dateFrom:yyyyMMdd}_{dateTo:yyyyMMdd}.xlsx");
+            $"Операции_{studentId}_{dateFrom:yyyyMMdd}_{dateTo:yyyyMMdd}.xlsx");
 
         if (dialog.ShowDialog(this) != DialogResult.OK)
         {
@@ -131,7 +140,7 @@ public class FormOperationsReport : Form
 
         try
         {
-            _report.Build(dateFrom, dateTo, dialog.FileName);
+            _report.Build(studentId, dateFrom, dateTo, dialog.FileName);
             MessageBox.Show($"Отчет сохранен:\n{dialog.FileName}", "Готово", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception exception)
